@@ -47,6 +47,9 @@ jobs:
         image: mongo:7
         ports:
           - 27017:27017
+        env:
+          MONGO_INITDB_ROOT_USERNAME: ${{ secrets.TEST_DB_USER }}
+          MONGO_INITDB_ROOT_PASSWORD: ${{ secrets.TEST_DB_PASSWORD }}
         options: >-
           --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"
           --health-interval 10s
@@ -54,7 +57,7 @@ jobs:
           --health-retries 5
 
     env:
-      MONGODB_URI: mongodb://localhost:27017/gams_test
+      MONGODB_URI: mongodb://${{ secrets.TEST_DB_USER }}:${{ secrets.TEST_DB_PASSWORD }}@localhost:27017/gams_test?authSource=admin
       JWT_SECRET: ${{ secrets.TEST_JWT_SECRET }}
 
     steps:
