@@ -84,7 +84,7 @@ jobs:
           {
             echo "GAMS backend test log"
             echo "Commit:  $GITHUB_SHA"
-            echo "Branch:  $GITHUB_REF_NAME"
+            echo "Branch:  ${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
             echo "Trigger: $GITHUB_EVENT_NAME"
             echo "Run:     $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
             echo "Date:    $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
