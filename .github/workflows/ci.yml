@@ -91,3 +91,12 @@ jobs:
             echo "----------------------------------------"
           } > "$LOG_DIR/backend-test-output.log"
           npm test -- --runInBand --ci --reporters=default --reporters=jest-junit 2>&1 | tee -a "$LOG_DIR/backend-test-output.log"
+
+      - name: Upload test logs
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: backend-test-logs
+          path: ${{ env.LOG_DIR }}/
+          retention-days: 90
+          if-no-files-found: error
