@@ -14,6 +14,10 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+  checks: write
+
 env:
   NODE_ENV: test
   LOG_DIR: test-logs
@@ -100,3 +104,11 @@ jobs:
           path: ${{ env.LOG_DIR }}/
           retention-days: 90
           if-no-files-found: error
+
+      - name: Publish test report
+        if: always()
+        uses: dorny/test-reporter@v2
+        with:
+          name: Backend test results
+          path: ${{ env.LOG_DIR }}/backend-junit.xml
+          reporter: jest-junit
