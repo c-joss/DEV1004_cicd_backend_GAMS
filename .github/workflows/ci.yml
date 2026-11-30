@@ -16,6 +16,7 @@ concurrency:
 
 env:
   NODE_ENV: test
+  LOG_DIR: test-logs
 
 jobs:
   lint:
@@ -74,4 +75,19 @@ jobs:
         run: npm ci
 
       - name: Run tests
-        run: npm test
+        shell: bash
+        env:
+          JEST_JUNIT_OUTPUT_DIR: ${{ env.LOG_DIR }}
+          JEST_JUNIT_OUTPUT_NAME: backend-junit.xml
+        run: |
+          mkdir -p "$LOG_DIR"
+          {
+            echo "GAMS backend test log"
+            echo "Commit:  $GITHUB_SHA"
+            echo "Branch:  $GITHUB_REF_NAME"
+            echo "Trigger: $GITHUB_EVENT_NAME"
+            echo "Run:     $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo "Date:    $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
+            echo "----------------------------------------"
+          } > "$LOG_DIR/backend-test-output.log"
+          npm test -- --runInBand --ci --reporters=default --reporters=jest-junit 2>&1 | tee -a "$LOG_DIR/backend-test-output.log"
