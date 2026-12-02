@@ -20,9 +20,6 @@ WORKDIR /app
 
 ENV NODE_ENV=production
 
-
-LABEL org.opencontainers.image.source="https://github.com/lorenaborges256/DEV1003_A2_BackEnd_GAMS"
-
 COPY --from=builder /app/node_modules ./node_modules
 COPY package*.json ./
 COPY src ./src

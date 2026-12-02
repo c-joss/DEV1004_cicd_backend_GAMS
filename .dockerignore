@@ -14,3 +14,5 @@ coverage
 Dockerfile*
 docker-compose*
 README.md
+
+src/tests
