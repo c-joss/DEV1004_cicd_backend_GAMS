@@ -1,0 +1,40 @@
+name: Backend Smoke Test
+
+on:
+  workflow_run:
+    workflows: ['Backend Deploy']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-test:
+    name: Check live API
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CHECK_URL: ${{ vars.BACKEND_URL }}/items
+    steps:
+      - name: Check the live API responds
+        shell: bash
+        run: |
+          for attempt in $(seq 1 10); do
+            STATUS=$(curl --silent --output response.json --write-out '%{http_code}' --max-time 60 "$CHECK_URL" || echo "000")
+            echo "Attempt $attempt: HTTP $STATUS"
+            if [ "$STATUS" = "401" ] && grep -q "Access denied" response.json; then
+              {
+                echo "### Smoke test passed"
+                echo "- URL: $CHECK_URL"
+                echo "- Response: HTTP $STATUS with \"Access denied\" (login required, as expected)"
+                echo "- Attempts needed: $attempt"
+              } >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "### Smoke test failed after 10 attempts" >> "$GITHUB_STEP_SUMMARY"
+          exit 1
