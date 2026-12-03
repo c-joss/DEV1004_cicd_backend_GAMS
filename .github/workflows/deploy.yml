@@ -6,6 +6,11 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
+    inputs:
+      image_tag:
+        description: 'Image tag to roll back to (e.g. sha-d6b7d64). Leave blank to build and deploy the latest main.'
+        required: false
+        type: string
 
 concurrency:
   group: deploy-production
@@ -20,7 +25,7 @@ env:
 jobs:
   build-push:
     name: Build & push image
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: (github.event_name == 'workflow_dispatch' && inputs.image_tag == '') || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     outputs:
       image-tag: ${{ steps.vars.outputs.tag }}
@@ -68,20 +73,28 @@ jobs:
   deploy:
     name: Deploy to Render
     needs: build-push
+    if: ${{ !cancelled() && (needs.build-push.result == 'success' || inputs.image_tag != '') }}
     runs-on: ubuntu-latest
     environment:
       name: production
       url: ${{ vars.BACKEND_URL }}
     steps:
+      - name: Check image exists on Docker Hub
+        env:
+          IMAGE_REF: ${{ env.IMAGE }}:${{ inputs.image_tag || needs.build-push.outputs.image-tag }}
+        run: docker manifest inspect "$IMAGE_REF" > /dev/null
+
       - name: Trigger Render deploy of the tested image
         env:
           DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
-          IMAGE_REF: ${{ env.IMAGE }}:${{ needs.build-push.outputs.image-tag }}
+          IMAGE_REF: ${{ env.IMAGE }}:${{ inputs.image_tag || needs.build-push.outputs.image-tag }}
+          DEPLOY_TYPE: ${{ inputs.image_tag && 'Rollback' || 'Release' }}
         run: |
           ENCODED_IMAGE=$(jq -rn --arg v "$IMAGE_REF" '$v|@uri')
           curl --fail --silent --show-error "${DEPLOY_HOOK}&imgURL=${ENCODED_IMAGE}"
           {
             echo "### Backend deployed to Render"
+            echo "- Type: $DEPLOY_TYPE"
             echo "- Image: \`$IMAGE_REF\`"
             echo "- URL: ${{ vars.BACKEND_URL }}"
           } >> "$GITHUB_STEP_SUMMARY"
